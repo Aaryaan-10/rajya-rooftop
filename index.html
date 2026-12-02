@@ -4,38 +4,82 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-  <title>Rajya Rooftop | Restaurant & Dining</title>
-
-  <meta name="description" content="Discover Rajya Rooftop in Sundarharaincha, Morang. Explore our menu and enjoy premium rooftop dining.">
-
-  <meta name="theme-color" content="#090909">
+  <title>Rajya Rooftop | Restaurant &amp; Rooftop Dining in Sundarharaincha, Morang</title>
+  <meta name="description" content="Rajya Rooftop in Sundarharaincha, Morang. Browse our menu of momo, noodles, snacks, rice and drinks, and enjoy relaxing rooftop dining.">
   <meta name="author" content="Rajya Rooftop">
+  <meta name="theme-color" content="#090909">
+
+  <!-- Open Graph (link previews on Facebook, WhatsApp, Viber, etc.) -->
+  <meta property="og:type" content="restaurant.restaurant">
+  <meta property="og:title" content="Rajya Rooftop | Good Food. Beautiful Moments.">
+  <meta property="og:description" content="Delicious food and relaxing rooftop dining in Sundarharaincha, Morang.">
+  <meta property="og:locale" content="en_US">
 
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23090909'/%3E%3Ctext x='50' y='70' text-anchor='middle' font-size='65' fill='%23D6AD60' font-family='Georgia'%3ER%3C/text%3E%3C/svg%3E">
 
-  <link rel="stylesheet" href="style.css">
-
+  <!-- Fonts: connect early, then load -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap">
 
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <!-- Site styles -->
+  <link rel="stylesheet" href="style.css">
 
-  <!-- Supabase JavaScript Library -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- Small utility styles used by this page (accessibility helpers) -->
+  <style>
+    .skip-link {
+      position: absolute;
+      top: -100px;
+      left: 1rem;
+      z-index: 1000;
+      padding: .75rem 1rem;
+      background: #D6AD60;
+      color: #090909;
+      font-weight: 600;
+      border-radius: 6px;
+    }
+    .skip-link:focus { top: 1rem; }
+    html { scroll-behavior: smooth; }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+    }
+  </style>
+
+  <!-- Structured data: helps Google show the restaurant in search results -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Restaurant",
+    "name": "Rajya Rooftop",
+    "telephone": "+977-9703739039",
+    "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "Sundarharaincha-3",
+      "addressRegion": "Morang",
+      "addressCountry": "NP"
+    },
+    "openingHours": "Mo-Su 08:00-21:00"
+  }
+  </script>
+
+  <!-- Libraries load in order, without blocking page rendering -->
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="script.js"></script>
 </head>
 
 <body>
 
-  <!-- ================= NAVBAR ================= -->
+  <a class="skip-link" href="#main">Skip to content</a>
 
+  <!-- ================= HEADER ================= -->
   <header class="navbar">
 
-    <a href="index.html" class="brand">
-      <span class="brand-icon">R</span>
+    <a href="index.html" class="brand" aria-label="Rajya Rooftop home">
+      <span class="brand-icon" aria-hidden="true">R</span>
       <span>RAJYA <small>ROOFTOP</small></span>
     </a>
 
-    <nav>
+    <nav aria-label="Main navigation">
       <a href="#home">Home</a>
       <a href="#menu">Menu</a>
       <a href="#about">About</a>
@@ -48,39 +92,28 @@
 
 
   <!-- ================= MAIN ================= -->
-
-  <main>
+  <main id="main">
 
     <!-- HERO -->
-
-    <section class="hero" id="home">
+    <section class="hero" id="home" aria-labelledby="hero-title">
 
       <div class="hero-content">
 
-        <span class="eyebrow">
-          WELCOME TO RAJYA ROOFTOP
-        </span>
+        <span class="eyebrow">WELCOME TO RAJYA ROOFTOP</span>
 
-        <h1>
+        <h1 id="hero-title">
           Good Food.<br>
           <span>Beautiful Moments.</span>
         </h1>
 
         <p>
-          Experience delicious food, relaxing rooftop dining
-          and memorable moments at Rajya Rooftop.
+          Enjoy delicious food and relaxing rooftop dining
+          at Rajya Rooftop.
         </p>
 
         <div class="hero-actions">
-
-          <a href="#menu" class="primary-button">
-            Explore Menu
-          </a>
-
-          <a href="#about" class="secondary-button">
-            Discover Us
-          </a>
-
+          <a href="#menu" class="primary-button">Explore Menu</a>
+          <a href="#about" class="secondary-button">Discover Us</a>
         </div>
 
         <div class="hero-info">
@@ -91,179 +124,101 @@
 
       </div>
 
-      <div class="hero-decoration">
-
+      <div class="hero-decoration" aria-hidden="true">
         <div class="hero-circle">
           <span>R</span>
           <small>ROOFTOP DINING</small>
         </div>
-
       </div>
 
     </section>
 
 
-    <!-- ================= MENU ================= -->
-
-    <section class="menu-section" id="menu">
+    <!-- MENU -->
+    <section class="menu-section" id="menu" aria-labelledby="menu-title">
 
       <div class="section-heading">
-
-        <span class="eyebrow">
-          TASTE THE DIFFERENCE
-        </span>
-
-        <h2>
-          Our <span>Menu</span>
-        </h2>
-
-        <p>
-          Discover something delicious for every moment.
-        </p>
-
+        <span class="eyebrow">TASTE THE DIFFERENCE</span>
+        <h2 id="menu-title">Our <span>Menu</span></h2>
+        <p>Discover something delicious for every moment.</p>
       </div>
 
-
-      <!-- QR TABLE INFORMATION -->
-
-      <div class="menu-notice" id="tableNotice" aria-live="polite">
-        Welcome! Browse our menu and discover your favourites.
+      <!-- Shown when a customer scans a table QR code -->
+      <div class="menu-notice" id="tableNotice" role="status" aria-live="polite">
+        Welcome! Browse our menu and find your favourites.
       </div>
 
-
-      <!-- MENU STATUS -->
-
+      <!-- Loading / error messages from script.js -->
       <div id="menuStatus" role="status" aria-live="polite">
         Loading our menu...
       </div>
 
-
-      <!-- CATEGORY FILTERS -->
-
-      <div class="menu-filters">
-
-        <button class="filter-btn active" data-category="all">
-          All
-        </button>
-
-        <button class="filter-btn" data-category="momo">
-          Mo:Mo
-        </button>
-
-        <button class="filter-btn" data-category="noodles">
-          Noodles
-        </button>
-
-        <button class="filter-btn" data-category="snacks">
-          Snacks
-        </button>
-
-        <button class="filter-btn" data-category="rice">
-          Rice
-        </button>
-
-        <button class="filter-btn" data-category="drinks">
-          Drinks
-        </button>
-
+      <!-- Category filters (script.js toggles .active and aria-pressed) -->
+      <div class="menu-filters" role="group" aria-label="Filter menu by category">
+        <button type="button" class="filter-btn active" data-category="all" aria-pressed="true">All</button>
+        <button type="button" class="filter-btn" data-category="momo" aria-pressed="false">Mo:Mo</button>
+        <button type="button" class="filter-btn" data-category="noodles" aria-pressed="false">Noodles</button>
+        <button type="button" class="filter-btn" data-category="snacks" aria-pressed="false">Snacks</button>
+        <button type="button" class="filter-btn" data-category="rice" aria-pressed="false">Rice</button>
+        <button type="button" class="filter-btn" data-category="drinks" aria-pressed="false">Drinks</button>
       </div>
 
-
-      <!-- DYNAMIC MENU -->
-
-      <div class="menu-grid" id="menuGrid">
-        <!-- Supabase menu items will appear here -->
+      <!-- Menu items are rendered here from Supabase -->
+      <div class="menu-grid" id="menuGrid" aria-live="polite">
+        <noscript>
+          <p>Please turn on JavaScript to view our menu, or call us on 9703739039.</p>
+        </noscript>
       </div>
 
     </section>
 
 
-    <!-- ================= ABOUT ================= -->
-
-    <section class="about-section" id="about">
+    <!-- ABOUT -->
+    <section class="about-section" id="about" aria-labelledby="about-title">
 
       <div class="section-heading">
-
-        <span class="eyebrow">
-          ABOUT OUR RESTAURANT
-        </span>
-
-        <h2>
-          More Than <span>Just Food</span>
-        </h2>
-
+        <span class="eyebrow">ABOUT OUR RESTAURANT</span>
+        <h2 id="about-title">More Than <span>Just Food</span></h2>
+        <p>
+          Rajya Rooftop brings together delicious food, warm hospitality
+          and a comfortable dining experience in Sundarharaincha, Morang.
+        </p>
       </div>
-
-      <p>
-        Rajya Rooftop brings together delicious food,
-        welcoming hospitality and a comfortable dining
-        experience in Sundarharaincha, Morang.
-      </p>
-
 
       <div class="features">
 
-        <div class="feature-card">
-
-          <span>01</span>
-
+        <article class="feature-card">
+          <span aria-hidden="true">01</span>
           <h3>Fresh Food</h3>
+          <p>Enjoy a variety of freshly prepared dishes.</p>
+        </article>
 
-          <p>
-            Enjoy a variety of freshly prepared dishes.
-          </p>
-
-        </div>
-
-
-        <div class="feature-card">
-
-          <span>02</span>
-
+        <article class="feature-card">
+          <span aria-hidden="true">02</span>
           <h3>Rooftop Dining</h3>
+          <p>Relax and dine in a calm rooftop setting.</p>
+        </article>
 
-          <p>
-            Enjoy your dining experience in a relaxing setting.
-          </p>
-
-        </div>
-
-
-        <div class="feature-card">
-
-          <span>03</span>
-
+        <article class="feature-card">
+          <span aria-hidden="true">03</span>
           <h3>Food Delivery</h3>
-
-          <p>
-            Order your favourites with ease.
-          </p>
-
-        </div>
+          <p>Order your favourites with ease.</p>
+        </article>
 
       </div>
 
     </section>
 
 
-    <!-- ================= CONTACT ================= -->
-
-    <section class="contact-section" id="contact">
+    <!-- CONTACT -->
+    <section class="contact-section" id="contact" aria-labelledby="contact-title">
 
       <div class="section-heading">
-
-        <span class="eyebrow">
-          VISIT OR CONTACT US
-        </span>
-
-        <h2>
-          Let's <span>Connect</span>
-        </h2>
-
+        <span class="eyebrow">VISIT OR CONTACT US</span>
+        <h2 id="contact-title">Let's <span>Connect</span></h2>
       </div>
 
-
-      <div class="contact-card">
+      <address class="contact-card">
 
         <p>
           <strong>Address:</strong>
@@ -272,19 +227,17 @@
 
         <p>
           <strong>Phone:</strong>
-          9703739039
+          <a href="tel:+9779703739039">9703739039</a>
         </p>
 
         <p>
           <strong>Opening Hours:</strong>
-          8:00 AM – 9:00 PM
+          Daily, 8:00 AM – 9:00 PM
         </p>
 
-        <a href="tel:+9779703739039" class="primary-button">
-          Call Restaurant
-        </a>
+        <a href="tel:+9779703739039" class="primary-button">Call Restaurant</a>
 
-      </div>
+      </address>
 
     </section>
 
@@ -292,29 +245,16 @@
 
 
   <!-- ================= FOOTER ================= -->
-
   <footer>
 
-    <a href="index.html" class="brand">
-
-      <span class="brand-icon">R</span>
-
-      <span>
-        RAJYA <small>ROOFTOP</small>
-      </span>
-
+    <a href="index.html" class="brand" aria-label="Rajya Rooftop home">
+      <span class="brand-icon" aria-hidden="true">R</span>
+      <span>RAJYA <small>ROOFTOP</small></span>
     </a>
 
-    <p>
-      © 2026 Rajya Rooftop. All rights reserved.
-    </p>
+    <p>&copy; 2026 Rajya Rooftop. All rights reserved.</p>
 
   </footer>
-
-
-  <!-- ================= SUPABASE ================= -->
-
-  <script src="script.js"></script>
 
 </body>
 </html>
