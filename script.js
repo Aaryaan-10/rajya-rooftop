@@ -1,186 +1,339 @@
-
 /* =====================================================
    RAJYA ROOFTOP
-   CUSTOMER MENU & ORDERING SYSTEM
+   PROFESSIONAL QR ORDERING SYSTEM
+   SUPABASE INTEGRATION
 ===================================================== */
 
-/* ================= CONFIGURATION ================= */
+
+/* ================= SUPABASE CONFIG ================= */
+
+const SUPABASE_URL = "https://oewbaotsejkduvbqgjgo.supabase.co";
+
+const SUPABASE_KEY = "sb_publishable_FmZbkvNI5oyW0GlJtzmHTQ_WJqGqAfK";
+
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+
+/* ================= RESTAURANT CONFIG ================= */
 
 const RESTAURANT = {
   name: "Rajya Rooftop",
-  phone: "9779703739039",
   currency: "NPR"
 };
 
-/* ================= SAMPLE MENU ================= */
 
-const menu = [
-  {
-    id: 1,
-    name: "Veg Mo:Mo",
-    category: "momo",
-    price: 120,
-    description: "Fresh steamed vegetable dumplings.",
-    image: "https://images.unsplash.com/photo-1563245372-f21724e3856d?w=700"
-  },
-  {
-    id: 2,
-    name: "Chicken Mo:Mo",
-    category: "momo",
-    price: 160,
-    description: "Delicious chicken dumplings.",
-    image: "https://images.unsplash.com/photo-1625220194771-7ebdea0b70b9?w=700"
-  },
-  {
-    id: 3,
-    name: "Veg Chowmein",
-    category: "noodles",
-    price: 130,
-    description: "Stir-fried noodles with vegetables.",
-    image: "https://images.unsplash.com/photo-1585032226651-759b368d7246?w=700"
-  },
-  {
-    id: 4,
-    name: "Chicken Chowmein",
-    category: "noodles",
-    price: 180,
-    description: "Chicken noodles with special seasoning.",
-    image: "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?w=700"
-  },
-  {
-    id: 5,
-    name: "French Fries",
-    category: "snacks",
-    price: 150,
-    description: "Crispy golden potato fries.",
-    image: "https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=700"
-  },
-  {
-    id: 6,
-    name: "Chicken Chilli",
-    category: "snacks",
-    price: 280,
-    description: "Spicy chicken tossed with vegetables.",
-    image: "https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?w=700"
-  },
-  {
-    id: 7,
-    name: "Veg Fried Rice",
-    category: "rice",
-    price: 160,
-    description: "Freshly prepared vegetable fried rice.",
-    image: "https://images.unsplash.com/photo-1603133872878-684f208fb84b?w=700"
-  },
-  {
-    id: 8,
-    name: "Chicken Fried Rice",
-    category: "rice",
-    price: 220,
-    description: "Fried rice with delicious chicken.",
-    image: "https://images.unsplash.com/photo-1512058564366-18510be2db19?w=700"
-  },
-  {
-    id: 9,
-    name: "Fresh Lemonade",
-    category: "drinks",
-    price: 100,
-    description: "Refreshing fresh lemon drink.",
-    image: "https://images.unsplash.com/photo-1513558161293-cdaf765edfd4?w=700"
-  },
-  {
-    id: 10,
-    name: "Cold Coffee",
-    category: "drinks",
-    price: 150,
-    description: "Chilled creamy coffee.",
-    image: "https://images.unsplash.com/photo-1461023058943-07fcbe16d735?w=700"
-  },
-  {
-    id: 11,
-    name: "Sweet Lassi",
-    category: "drinks",
-    price: 120,
-    description: "Traditional refreshing yogurt drink.",
-    image: "https://images.unsplash.com/photo-1553909489-cd47e0ef937f?w=700"
-  }
-];
+/* ================= APPLICATION STATE ================= */
 
-/* ================= TABLE IDENTIFICATION ================= */
-
-// Example:
-// /?table=OUT-01
-// /?table=IN-01
+let menu = [];
+let cart = [];
+let selectedCategory = "all";
+let currentTable = null;
+let orderSubmitting = false;
 
 const params = new URLSearchParams(window.location.search);
+const qrToken = params.get("token");
 
-const tableNumber = params.get("table");
-
+const menuGrid = document.getElementById("menuGrid");
+const menuStatus = document.getElementById("menuStatus");
 const tableNotice = document.getElementById("tableNotice");
 
-if (tableNotice) {
-  if (tableNumber) {
-    tableNotice.textContent =
-      `Welcome! You are ordering from Table ${tableNumber}.`;
-  } else {
-    tableNotice.textContent =
-      "Welcome to Rajya Rooftop! Browse our delicious menu.";
-  }
+const CART_STORAGE = "rajyaRooftopCart";
+
+
+/* ================= UTILITIES ================= */
+
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;"
+  })[char]);
 }
+
+
+function formatPrice(value) {
+  return "Rs. " + Number(value).toLocaleString("en-IN");
+}
+
+
+function showMessage(message, type = "success") {
+
+  let notification = document.getElementById("rajyaNotification");
+
+  if (!notification) {
+    notification = document.createElement("div");
+    notification.id = "rajyaNotification";
+    notification.className = "rajya-notification";
+    document.body.appendChild(notification);
+  }
+
+  notification.textContent = message;
+  notification.dataset.type = type;
+  notification.classList.add("show");
+
+  clearTimeout(notification.timer);
+
+  notification.timer = setTimeout(() => {
+    notification.classList.remove("show");
+  }, 3000);
+}
+
 
 /* ================= CART STORAGE ================= */
 
-let cart = [];
+function loadCart() {
 
-try {
-  cart = JSON.parse(localStorage.getItem("rajyaCart")) || [];
-  if (!Array.isArray(cart)) cart = [];
-} catch {
-  cart = [];
+  try {
+    const saved = JSON.parse(localStorage.getItem(CART_STORAGE));
+
+    cart = Array.isArray(saved) ? saved : [];
+
+  } catch {
+    cart = [];
+  }
+
 }
+
 
 function saveCart() {
-  localStorage.setItem("rajyaCart", JSON.stringify(cart));
+
+  localStorage.setItem(
+    CART_STORAGE,
+    JSON.stringify(cart)
+  );
+
 }
 
-/* ================= MENU DISPLAY ================= */
 
-const menuGrid = document.getElementById("menuGrid");
+function getCartTotal() {
 
-function displayMenu(category = "all") {
+  return cart.reduce((total, item) => {
+
+    const food = menu.find(product => product.id === item.id);
+
+    return total + (
+      food ? Number(food.price) * item.quantity : 0
+    );
+
+  }, 0);
+
+}
+
+
+function getCartCount() {
+
+  return cart.reduce(
+    (total, item) => total + item.quantity,
+    0
+  );
+
+}
+
+
+/* ================= TABLE IDENTIFICATION ================= */
+
+async function verifyTable() {
+
+  if (!qrToken) {
+
+    currentTable = null;
+
+    if (tableNotice) {
+      tableNotice.textContent =
+        "Welcome to Rajya Rooftop! Browse our menu.";
+    }
+
+    return;
+  }
+
+  // Validate token format before sending request.
+
+  const uuidPattern =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+  if (!uuidPattern.test(qrToken)) {
+
+    if (tableNotice) {
+      tableNotice.textContent =
+        "Invalid table QR code. Please scan the correct QR.";
+    }
+
+    return;
+  }
+
+  const { data, error } = await supabaseClient.rpc(
+    "get_public_table",
+    {
+      p_qr_token: qrToken
+    }
+  );
+
+  if (error) {
+
+    console.error("Table verification error:", error);
+
+    if (tableNotice) {
+      tableNotice.textContent =
+        "Unable to verify your table. Please try again.";
+    }
+
+    return;
+  }
+
+  const table = Array.isArray(data) ? data[0] : data;
+
+  if (!table) {
+
+    if (tableNotice) {
+      tableNotice.textContent =
+        "This table QR code is invalid or inactive.";
+    }
+
+    return;
+  }
+
+  currentTable = table;
+
+  if (tableNotice) {
+
+    tableNotice.textContent =
+      `You are ordering from ${table.table_code} (${table.section}).`;
+
+  }
+
+}
+
+
+/* ================= LOAD MENU FROM SUPABASE ================= */
+
+async function loadMenu() {
+
+  if (menuStatus) {
+    menuStatus.textContent = "Loading our menu...";
+  }
+
+  const { data, error } = await supabaseClient
+    .from("menu_items")
+    .select(`
+      id,
+      name,
+      description,
+      price,
+      image_url,
+      category_id,
+      menu_categories (
+        name
+      )
+    `)
+    .eq("available", true)
+    .order("display_order", { ascending: true });
+
+  if (error) {
+
+    console.error("Menu loading error:", error);
+
+    if (menuStatus) {
+      menuStatus.textContent =
+        "Unable to load the menu. Please try again later.";
+    }
+
+    return;
+  }
+
+  menu = (data || []).map(item => {
+
+    const categoryName =
+      item.menu_categories?.name || "Other";
+
+    return {
+      id: item.id,
+      name: item.name,
+      description: item.description || "",
+      price: Number(item.price),
+      image: item.image_url || "",
+      categoryName,
+      category: categoryName
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, "")
+    };
+
+  });
+
+  // Remove cart products that are no longer available.
+
+  cart = cart.filter(cartItem =>
+    menu.some(food => food.id === cartItem.id)
+  );
+
+  saveCart();
+
+  if (menuStatus) {
+    menuStatus.textContent =
+      menu.length ? "" : "No menu items available right now.";
+  }
+
+  displayMenu();
+  renderCart();
+
+}
+
+
+/* ================= DISPLAY MENU ================= */
+
+function displayMenu() {
 
   if (!menuGrid) return;
 
-  const filteredMenu = category === "all"
+  const filteredMenu = selectedCategory === "all"
     ? menu
-    : menu.filter(item => item.category === category);
+    : menu.filter(item =>
+        item.category === selectedCategory
+      );
+
+  if (!filteredMenu.length) {
+
+    menuGrid.innerHTML =
+      "<p>No food items found in this category.</p>";
+
+    return;
+  }
 
   menuGrid.innerHTML = filteredMenu.map(item => `
+
     <article class="menu-card">
 
       <div class="menu-card-image">
+
         <img
-          src="${item.image}"
-          alt="${item.name}"
+          src="${escapeHTML(item.image || "https://placehold.co/600x400/151515/D6AD60?text=Rajya+Rooftop")}"
+          alt="${escapeHTML(item.name)}"
           loading="lazy"
-          onerror="this.src='https://placehold.co/600x400/151515/D6AD60?text=Rajya+Rooftop'"
+          onerror="this.onerror=null;this.src='https://placehold.co/600x400/151515/D6AD60?text=Rajya+Rooftop'"
         >
+
       </div>
 
       <div class="menu-card-content">
 
-        <h3>${item.name}</h3>
+        <h3>${escapeHTML(item.name)}</h3>
 
-        <p>${item.description}</p>
+        <p>${escapeHTML(item.description)}</p>
 
         <div class="menu-card-bottom">
 
           <span class="menu-price">
-            Rs. ${item.price}
+            ${formatPrice(item.price)}
           </span>
 
           <button
             class="add-cart-btn"
-            onclick="addToCart(${item.id})"
+            data-action="add"
+            data-id="${escapeHTML(item.id)}"
           >
             + Add
           </button>
@@ -190,8 +343,11 @@ function displayMenu(category = "all") {
       </div>
 
     </article>
+
   `).join("");
+
 }
+
 
 /* ================= CATEGORY FILTERS ================= */
 
@@ -204,41 +360,47 @@ document.querySelectorAll(".filter-btn").forEach(button => {
 
     button.classList.add("active");
 
-    displayMenu(button.dataset.category);
+    selectedCategory = button.dataset.category;
+
+    displayMenu();
 
   });
 
 });
 
+
 /* ================= ADD TO CART ================= */
 
 function addToCart(id) {
 
-  const item = menu.find(food => food.id === id);
+  const food = menu.find(item => item.id === id);
 
-  if (!item) return;
+  if (!food) return;
 
-  const existing = cart.find(food => food.id === id);
+  const existing = cart.find(item => item.id === id);
 
   if (existing) {
+
     existing.quantity++;
+
   } else {
+
     cart.push({
-      id: item.id,
-      name: item.name,
-      price: item.price,
+      id: food.id,
       quantity: 1
     });
+
   }
 
   saveCart();
   renderCart();
 
-  showMessage(`${item.name} added to cart`);
+  showMessage(food.name + " added to your cart.");
 
 }
 
-/* ================= CHANGE QUANTITY ================= */
+
+/* ================= QUANTITY CONTROL ================= */
 
 function changeQuantity(id, amount) {
 
@@ -249,13 +411,16 @@ function changeQuantity(id, amount) {
   item.quantity += amount;
 
   if (item.quantity <= 0) {
+
     cart = cart.filter(food => food.id !== id);
+
   }
 
   saveCart();
   renderCart();
 
 }
+
 
 /* ================= REMOVE ITEM ================= */
 
@@ -268,20 +433,8 @@ function removeFromCart(id) {
 
 }
 
-/* ================= CART TOTAL ================= */
-
-function getCartTotal() {
-
-  return cart.reduce(
-    (total, item) => total + item.price * item.quantity,
-    0
-  );
-
-}
 
 /* ================= CART INTERFACE ================= */
-
-// The cart is created dynamically.
 
 const cartContainer = document.createElement("div");
 
@@ -289,26 +442,30 @@ cartContainer.id = "rajyaCart";
 
 document.body.appendChild(cartContainer);
 
+
 function renderCart() {
 
-  const totalItems = cart.reduce(
-    (total, item) => total + item.quantity,
-    0
-  );
-
+  const totalItems = getCartCount();
   const total = getCartTotal();
 
   cartContainer.innerHTML = `
 
-    <div class="rajya-cart-button" onclick="toggleCart()">
+    <div
+      class="rajya-cart-button"
+      id="cartToggle"
+      role="button"
+      tabindex="0"
+      aria-label="Open shopping cart"
+    >
 
       <span>🛒</span>
 
       <span>Cart (${totalItems})</span>
 
-      <strong>Rs. ${total}</strong>
+      <strong>${formatPrice(total)}</strong>
 
     </div>
+
 
     <div class="rajya-cart-panel" id="cartPanel">
 
@@ -316,59 +473,122 @@ function renderCart() {
 
         <h2>Your Order</h2>
 
-        <button onclick="toggleCart()">✕</button>
+        <button data-action="close">✕</button>
 
       </div>
+
 
       <div class="cart-items">
 
         ${
           cart.length === 0
-            ? "<p class='empty-cart'>Your cart is empty.</p>"
-            : cart.map(item => `
 
-              <div class="cart-item">
+          ? "<p class='empty-cart'>Your cart is empty.</p>"
 
-                <div>
-                  <strong>${item.name}</strong>
-                  <p>Rs. ${item.price} each</p>
+          : cart.map(item => {
+
+              const food = menu.find(
+                product => product.id === item.id
+              );
+
+              if (!food) return "";
+
+              return `
+
+                <div class="cart-item">
+
+                  <div>
+
+                    <strong>${escapeHTML(food.name)}</strong>
+
+                    <p>${formatPrice(food.price)} each</p>
+
+                  </div>
+
+                  <div class="quantity-control">
+
+                    <button
+                      data-action="quantity"
+                      data-id="${escapeHTML(item.id)}"
+                      data-amount="-1"
+                    >−</button>
+
+                    <span>${item.quantity}</span>
+
+                    <button
+                      data-action="quantity"
+                      data-id="${escapeHTML(item.id)}"
+                      data-amount="1"
+                    >+</button>
+
+                  </div>
+
+                  <button
+                    class="remove-item"
+                    data-action="remove"
+                    data-id="${escapeHTML(item.id)}"
+                  >
+                    Remove
+                  </button>
+
                 </div>
 
-                <div class="quantity-control">
+              `;
 
-                  <button onclick="changeQuantity(${item.id},-1)">−</button>
-
-                  <span>${item.quantity}</span>
-
-                  <button onclick="changeQuantity(${item.id},1)">+</button>
-
-                </div>
-
-                <button
-                  class="remove-item"
-                  onclick="removeFromCart(${item.id})"
-                >
-                  Remove
-                </button>
-
-              </div>
-
-            `).join("")
+            }).join("")
         }
 
       </div>
 
+
       <div class="cart-footer">
 
-        <h3>Total: Rs. ${total}</h3>
+        <h3>Total: ${formatPrice(total)}</h3>
 
-        <button
-          class="checkout-button"
-          onclick="checkout()"
-          ${cart.length === 0 ? "disabled" : ""}
-        >
-          Order on WhatsApp
-        </button>
+        ${
+          cart.length
+
+          ? `
+
+            <form id="checkoutForm">
+
+              <input
+                type="text"
+                id="customerName"
+                placeholder="Your name"
+                maxlength="100"
+                required
+              >
+
+              <input
+                type="tel"
+                id="customerPhone"
+                placeholder="Phone number"
+                maxlength="20"
+                required
+              >
+
+              <textarea
+                id="specialInstructions"
+                placeholder="Special instructions (optional)"
+                maxlength="500"
+              ></textarea>
+
+              <button
+                type="submit"
+                class="checkout-button"
+                id="placeOrderButton"
+              >
+                Place Order
+              </button>
+
+            </form>
+
+          `
+
+          : ""
+
+        }
 
       </div>
 
@@ -378,73 +598,278 @@ function renderCart() {
 
 }
 
-/* ================= CART TOGGLE ================= */
 
-function toggleCart() {
+/* ================= CART EVENTS ================= */
 
-  const panel = document.getElementById("cartPanel");
+cartContainer.addEventListener("click", event => {
 
-  if (panel) {
-    panel.classList.toggle("open");
-  }
+  const actionButton = event.target.closest("[data-action]");
 
-}
+  if (actionButton) {
 
-/* ================= MESSAGE ================= */
+    const action = actionButton.dataset.action;
+    const id = actionButton.dataset.id;
 
-function showMessage(message) {
+    if (action === "add") {
+      addToCart(id);
+    }
 
-  const notification = document.createElement("div");
+    if (action === "quantity") {
+      changeQuantity(id, Number(actionButton.dataset.amount));
+    }
 
-  notification.className = "rajya-notification";
+    if (action === "remove") {
+      removeFromCart(id);
+    }
 
-  notification.textContent = message;
+    if (action === "close") {
+      toggleCart(false);
+    }
 
-  document.body.appendChild(notification);
-
-  setTimeout(() => {
-    notification.remove();
-  }, 2500);
-
-}
-
-/* ================= CHECKOUT ================= */
-
-function checkout() {
-
-  if (cart.length === 0) {
-    showMessage("Your cart is empty.");
     return;
   }
 
-  let message = `Hello ${RESTAURANT.name}!\n\n`;
+  if (event.target.closest("#cartToggle")) {
+    toggleCart();
+  }
 
-  message += `NEW ORDER\n`;
-  message += `Table: ${tableNumber || "Not specified"}\n\n`;
+});
 
-  cart.forEach(item => {
 
-    message += `${item.name}\n`;
-    message += `Quantity: ${item.quantity}\n`;
-    message += `Subtotal: Rs. ${item.price * item.quantity}\n\n`;
+cartContainer.addEventListener("keydown", event => {
 
-  });
+  if (
+    event.target.id === "cartToggle" &&
+    (event.key === "Enter" || event.key === " ")
+  ) {
 
-  message += `TOTAL: Rs. ${getCartTotal()}\n\n`;
+    event.preventDefault();
+    toggleCart();
 
-  message += "Please confirm my order.";
+  }
 
-  const whatsappURL =
-    `https://wa.me/${RESTAURANT.phone}?text=${encodeURIComponent(message)}`;
+});
 
-  window.open(whatsappURL, "_blank", "noopener,noreferrer");
+
+function toggleCart(forceOpen) {
+
+  const panel = document.getElementById("cartPanel");
+
+  if (!panel) return;
+
+  if (typeof forceOpen === "boolean") {
+
+    panel.classList.toggle("open", forceOpen);
+
+  } else {
+
+    panel.classList.toggle("open");
+
+  }
 
 }
 
-/* ================= INITIALIZE ================= */
 
-displayMenu();
+/* ================= CHECKOUT ================= */
 
-renderCart();
+async function checkout(event) {
 
-console.log("Rajya Rooftop customer menu initialized.");
+  event.preventDefault();
+
+  if (orderSubmitting) return;
+
+  if (!currentTable) {
+
+    showMessage(
+      "Please scan a valid restaurant table QR code.",
+      "error"
+    );
+
+    return;
+  }
+
+  if (!cart.length) {
+
+    showMessage("Your cart is empty.", "error");
+    return;
+
+  }
+
+  const customerName =
+    document.getElementById("customerName").value.trim();
+
+  const customerPhone =
+    document.getElementById("customerPhone").value.trim();
+
+  const specialInstructions =
+    document.getElementById("specialInstructions").value.trim();
+
+  if (!customerName || !customerPhone) {
+
+    showMessage("Please enter your name and phone number.", "error");
+    return;
+
+  }
+
+  const button = document.getElementById("placeOrderButton");
+
+  orderSubmitting = true;
+
+  button.disabled = true;
+  button.textContent = "Submitting Order...";
+
+  // Send only menu IDs and quantities.
+  // Supabase calculates the actual prices.
+
+  const orderItems = cart.map(item => ({
+    menu_item_id: item.id,
+    quantity: item.quantity
+  }));
+
+  try {
+
+    const { data, error } = await supabaseClient.rpc(
+      "place_public_order",
+      {
+        p_qr_token: qrToken,
+        p_items: orderItems,
+        p_customer_name: customerName,
+        p_customer_phone: customerPhone,
+        p_special_instructions: specialInstructions || null
+      }
+    );
+
+    if (error) throw error;
+
+    if (!data || !data.success) {
+      throw new Error("Order could not be confirmed.");
+    }
+
+    // Clear cart only after successful database submission.
+
+    cart = [];
+
+    saveCart();
+    renderCart();
+
+    showOrderConfirmation(data);
+
+  } catch (error) {
+
+    console.error("Order submission failed:", error);
+
+    showMessage(
+      error.message || "Unable to place order. Please try again.",
+      "error"
+    );
+
+    const currentButton =
+      document.getElementById("placeOrderButton");
+
+    if (currentButton) {
+      currentButton.disabled = false;
+      currentButton.textContent = "Place Order";
+    }
+
+  } finally {
+
+    orderSubmitting = false;
+
+  }
+
+}
+
+
+/* ================= CHECKOUT FORM EVENT ================= */
+
+cartContainer.addEventListener("submit", event => {
+
+  if (event.target.id === "checkoutForm") {
+    checkout(event);
+  }
+
+});
+
+
+/* ================= ORDER CONFIRMATION ================= */
+
+function showOrderConfirmation(order) {
+
+  const confirmation = document.createElement("div");
+
+  confirmation.className = "rajya-order-confirmation";
+
+  confirmation.innerHTML = `
+
+    <div class="confirmation-content">
+
+      <div class="confirmation-icon">✓</div>
+
+      <h2>Order Received!</h2>
+
+      <p>Your order has been successfully submitted.</p>
+
+      <div class="confirmation-details">
+
+        <p>
+          Order Number:
+          <strong>#${escapeHTML(order.order_number)}</strong>
+        </p>
+
+        <p>
+          Table:
+          <strong>${escapeHTML(order.table_code)}</strong>
+        </p>
+
+        <p>
+          Total:
+          <strong>${formatPrice(order.total)}</strong>
+        </p>
+
+      </div>
+
+      <p class="confirmation-note">
+        Your order has been sent to the restaurant.
+      </p>
+
+      <button id="closeConfirmation">
+        Continue Browsing
+      </button>
+
+    </div>
+
+  `;
+
+  document.body.appendChild(confirmation);
+
+  confirmation.querySelector("#closeConfirmation")
+    .addEventListener("click", () => {
+
+      confirmation.remove();
+      toggleCart(false);
+
+    });
+
+}
+
+
+/* ================= INITIALIZATION ================= */
+
+async function initializeRajya() {
+
+  loadCart();
+
+  renderCart();
+
+  await verifyTable();
+
+  await loadMenu();
+
+  console.log(
+    "Rajya Rooftop QR Ordering System initialized."
+  );
+
+}
+
+
+initializeRajya();
