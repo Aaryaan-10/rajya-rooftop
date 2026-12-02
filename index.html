@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,9 +6,12 @@
 
   <title>Rajya Rooftop | Restaurant & Dining</title>
 
-  <meta name="description" content="Discover Rajya Rooftop in Sundarharaincha, Morang. Browse our menu and order delicious food.">
+  <meta name="description" content="Discover Rajya Rooftop in Sundarharaincha, Morang. Explore our menu and enjoy premium rooftop dining.">
 
   <meta name="theme-color" content="#090909">
+  <meta name="author" content="Rajya Rooftop">
+
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23090909'/%3E%3Ctext x='50' y='70' text-anchor='middle' font-size='65' fill='%23D6AD60' font-family='Georgia'%3ER%3C/text%3E%3C/svg%3E">
 
   <link rel="stylesheet" href="style.css">
 
@@ -17,11 +19,17 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Supabase JavaScript Library -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 
 <body>
 
+  <!-- ================= NAVBAR ================= -->
+
   <header class="navbar">
+
     <a href="index.html" class="brand">
       <span class="brand-icon">R</span>
       <span>RAJYA <small>ROOFTOP</small></span>
@@ -34,16 +42,24 @@
       <a href="#contact">Contact</a>
     </nav>
 
-    <a href="#menu" class="nav-button">Order Now</a>
+    <a href="#menu" class="nav-button">Explore Menu</a>
+
   </header>
 
+
+  <!-- ================= MAIN ================= -->
+
   <main>
+
+    <!-- HERO -->
 
     <section class="hero" id="home">
 
       <div class="hero-content">
 
-        <span class="eyebrow">WELCOME TO RAJYA ROOFTOP</span>
+        <span class="eyebrow">
+          WELCOME TO RAJYA ROOFTOP
+        </span>
 
         <h1>
           Good Food.<br>
@@ -56,8 +72,15 @@
         </p>
 
         <div class="hero-actions">
-          <a href="#menu" class="primary-button">Explore Menu</a>
-          <a href="#about" class="secondary-button">Discover Us</a>
+
+          <a href="#menu" class="primary-button">
+            Explore Menu
+          </a>
+
+          <a href="#about" class="secondary-button">
+            Discover Us
+          </a>
+
         </div>
 
         <div class="hero-info">
@@ -69,46 +92,106 @@
       </div>
 
       <div class="hero-decoration">
+
         <div class="hero-circle">
           <span>R</span>
           <small>ROOFTOP DINING</small>
         </div>
+
       </div>
 
     </section>
+
+
+    <!-- ================= MENU ================= -->
 
     <section class="menu-section" id="menu">
 
       <div class="section-heading">
-        <span class="eyebrow">TASTE THE DIFFERENCE</span>
-        <h2>Our <span>Menu</span></h2>
-        <p>Discover something delicious for every moment.</p>
+
+        <span class="eyebrow">
+          TASTE THE DIFFERENCE
+        </span>
+
+        <h2>
+          Our <span>Menu</span>
+        </h2>
+
+        <p>
+          Discover something delicious for every moment.
+        </p>
+
       </div>
 
-      <div class="menu-notice" id="tableNotice">
+
+      <!-- QR TABLE INFORMATION -->
+
+      <div class="menu-notice" id="tableNotice" aria-live="polite">
         Welcome! Browse our menu and discover your favourites.
       </div>
 
-      <div class="menu-filters">
-        <button class="filter-btn active" data-category="all">All</button>
-        <button class="filter-btn" data-category="momo">Mo:Mo</button>
-        <button class="filter-btn" data-category="noodles">Noodles</button>
-        <button class="filter-btn" data-category="snacks">Snacks</button>
-        <button class="filter-btn" data-category="rice">Rice</button>
-        <button class="filter-btn" data-category="drinks">Drinks</button>
+
+      <!-- MENU STATUS -->
+
+      <div id="menuStatus" role="status" aria-live="polite">
+        Loading our menu...
       </div>
 
+
+      <!-- CATEGORY FILTERS -->
+
+      <div class="menu-filters">
+
+        <button class="filter-btn active" data-category="all">
+          All
+        </button>
+
+        <button class="filter-btn" data-category="momo">
+          Mo:Mo
+        </button>
+
+        <button class="filter-btn" data-category="noodles">
+          Noodles
+        </button>
+
+        <button class="filter-btn" data-category="snacks">
+          Snacks
+        </button>
+
+        <button class="filter-btn" data-category="rice">
+          Rice
+        </button>
+
+        <button class="filter-btn" data-category="drinks">
+          Drinks
+        </button>
+
+      </div>
+
+
+      <!-- DYNAMIC MENU -->
+
       <div class="menu-grid" id="menuGrid">
-        <!-- Menu items will be loaded using script.js -->
+        <!-- Supabase menu items will appear here -->
       </div>
 
     </section>
 
+
+    <!-- ================= ABOUT ================= -->
+
     <section class="about-section" id="about">
 
       <div class="section-heading">
-        <span class="eyebrow">ABOUT OUR RESTAURANT</span>
-        <h2>More Than <span>Just Food</span></h2>
+
+        <span class="eyebrow">
+          ABOUT OUR RESTAURANT
+        </span>
+
+        <h2>
+          More Than <span>Just Food</span>
+        </h2>
+
       </div>
 
       <p>
@@ -117,56 +200,119 @@
         experience in Sundarharaincha, Morang.
       </p>
 
+
       <div class="features">
+
         <div class="feature-card">
+
           <span>01</span>
+
           <h3>Fresh Food</h3>
-          <p>Enjoy a variety of freshly prepared dishes.</p>
+
+          <p>
+            Enjoy a variety of freshly prepared dishes.
+          </p>
+
         </div>
 
+
         <div class="feature-card">
+
           <span>02</span>
+
           <h3>Rooftop Dining</h3>
-          <p>Enjoy your dining experience in a relaxing setting.</p>
+
+          <p>
+            Enjoy your dining experience in a relaxing setting.
+          </p>
+
         </div>
 
+
         <div class="feature-card">
+
           <span>03</span>
+
           <h3>Food Delivery</h3>
-          <p>Order your favourites for delivery.</p>
+
+          <p>
+            Order your favourites with ease.
+          </p>
+
         </div>
+
       </div>
 
     </section>
 
+
+    <!-- ================= CONTACT ================= -->
+
     <section class="contact-section" id="contact">
 
       <div class="section-heading">
-        <span class="eyebrow">VISIT OR CONTACT US</span>
-        <h2>Let's <span>Connect</span></h2>
+
+        <span class="eyebrow">
+          VISIT OR CONTACT US
+        </span>
+
+        <h2>
+          Let's <span>Connect</span>
+        </h2>
+
       </div>
 
+
       <div class="contact-card">
-        <p><strong>Address:</strong> Sundarharaincha-3, Morang, Nepal</p>
-        <p><strong>Phone:</strong> 9703739039</p>
-        <p><strong>Opening Hours:</strong> 8:00 AM – 9:00 PM</p>
-        <a href="https://wa.me/9779703739039" class="primary-button">
-          Contact on WhatsApp
+
+        <p>
+          <strong>Address:</strong>
+          Sundarharaincha-3, Morang, Nepal
+        </p>
+
+        <p>
+          <strong>Phone:</strong>
+          9703739039
+        </p>
+
+        <p>
+          <strong>Opening Hours:</strong>
+          8:00 AM – 9:00 PM
+        </p>
+
+        <a href="tel:+9779703739039" class="primary-button">
+          Call Restaurant
         </a>
+
       </div>
 
     </section>
 
   </main>
 
+
+  <!-- ================= FOOTER ================= -->
+
   <footer>
+
     <a href="index.html" class="brand">
+
       <span class="brand-icon">R</span>
-      <span>RAJYA <small>ROOFTOP</small></span>
+
+      <span>
+        RAJYA <small>ROOFTOP</small>
+      </span>
+
     </a>
 
-    <p>© 2026 Rajya Rooftop. All rights reserved.</p>
+    <p>
+      © 2026 Rajya Rooftop. All rights reserved.
+    </p>
+
   </footer>
+
+
+  <!-- ================= SUPABASE ================= -->
 
   <script src="script.js"></script>
 
