@@ -1,7 +1,7 @@
 /* =====================================================
    RAJYA ROOFTOP
    PROFESSIONAL QR ORDERING SYSTEM
-   SUPABASE INTEGRATION
+   FINAL SUPABASE INTEGRATION
 ===================================================== */
 
 
@@ -10,6 +10,10 @@
 const SUPABASE_URL = "https://oewbaotsejkduvbqgjgo.supabase.co";
 
 const SUPABASE_KEY = "sb_publishable_FmZbkvNI5oyW0GlJtzmHTQ_WJqGqAfK";
+
+if (!window.supabase) {
+  throw new Error("Supabase library not loaded. Check the CDN script in index.html.");
+}
 
 const supabaseClient = window.supabase.createClient(
   SUPABASE_URL,
@@ -62,7 +66,6 @@ function formatPrice(value) {
 
 
 function showMessage(message, type = "success") {
-
   let notification = document.getElementById("rajyaNotification");
 
   if (!notification) {
@@ -87,206 +90,182 @@ function showMessage(message, type = "success") {
 /* ================= CART STORAGE ================= */
 
 function loadCart() {
-
   try {
     const saved = JSON.parse(localStorage.getItem(CART_STORAGE));
-
     cart = Array.isArray(saved) ? saved : [];
-
   } catch {
     cart = [];
   }
 
+  cart = cart
+    .filter(item =>
+      item &&
+      typeof item.id === "string" &&
+      Number.isInteger(item.quantity) &&
+      item.quantity > 0 &&
+      item.quantity <= 20
+    );
 }
 
 
 function saveCart() {
-
-  localStorage.setItem(
-    CART_STORAGE,
-    JSON.stringify(cart)
-  );
-
+  localStorage.setItem(CART_STORAGE, JSON.stringify(cart));
 }
 
 
 function getCartTotal() {
-
   return cart.reduce((total, item) => {
-
     const food = menu.find(product => product.id === item.id);
 
     return total + (
       food ? Number(food.price) * item.quantity : 0
     );
-
   }, 0);
-
 }
 
 
 function getCartCount() {
-
   return cart.reduce(
     (total, item) => total + item.quantity,
     0
   );
-
 }
 
 
 /* ================= TABLE IDENTIFICATION ================= */
 
 async function verifyTable() {
+  currentTable = null;
 
   if (!qrToken) {
-
-    currentTable = null;
-
     if (tableNotice) {
       tableNotice.textContent =
-        "Welcome to Rajya Rooftop! Browse our menu.";
+        "Welcome to Rajya Rooftop! Scan your table QR code to place an order.";
     }
-
     return;
   }
-
-  // Validate token format before sending request.
 
   const uuidPattern =
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
   if (!uuidPattern.test(qrToken)) {
-
     if (tableNotice) {
       tableNotice.textContent =
         "Invalid table QR code. Please scan the correct QR.";
     }
-
     return;
   }
 
-  const { data, error } = await supabaseClient.rpc(
-    "get_public_table",
-    {
-      p_qr_token: qrToken
+  try {
+    const { data, error } = await supabaseClient.rpc(
+      "get_public_table",
+      {
+        p_qr_token: qrToken
+      }
+    );
+
+    if (error) throw error;
+
+    const table = Array.isArray(data) ? data[0] : data;
+
+    if (!table) {
+      if (tableNotice) {
+        tableNotice.textContent =
+          "This table QR code is invalid or inactive.";
+      }
+      return;
     }
-  );
 
-  if (error) {
+    currentTable = table;
 
+    if (tableNotice) {
+      tableNotice.textContent =
+        `You are ordering from ${table.table_code} (${table.section}).`;
+    }
+
+  } catch (error) {
     console.error("Table verification error:", error);
 
     if (tableNotice) {
       tableNotice.textContent =
         "Unable to verify your table. Please try again.";
     }
-
-    return;
   }
-
-  const table = Array.isArray(data) ? data[0] : data;
-
-  if (!table) {
-
-    if (tableNotice) {
-      tableNotice.textContent =
-        "This table QR code is invalid or inactive.";
-    }
-
-    return;
-  }
-
-  currentTable = table;
-
-  if (tableNotice) {
-
-    tableNotice.textContent =
-      `You are ordering from ${table.table_code} (${table.section}).`;
-
-  }
-
 }
 
 
 /* ================= LOAD MENU FROM SUPABASE ================= */
 
 async function loadMenu() {
-
   if (menuStatus) {
     menuStatus.textContent = "Loading our menu...";
   }
 
-  const { data, error } = await supabaseClient
-    .from("menu_items")
-    .select(`
-      id,
-      name,
-      description,
-      price,
-      image_url,
-      category_id,
-      menu_categories (
-        name
-      )
-    `)
-    .eq("available", true)
-    .order("display_order", { ascending: true });
+  try {
+    const { data, error } = await supabaseClient
+      .from("menu_items")
+      .select(`
+        id,
+        name,
+        description,
+        price,
+        image_url,
+        category_id,
+        menu_categories (
+          name
+        )
+      `)
+      .eq("available", true)
+      .order("display_order", { ascending: true });
 
-  if (error) {
+    if (error) throw error;
 
+    menu = (data || []).map(item => {
+      const categoryName =
+        item.menu_categories?.name || "Other";
+
+      return {
+        id: item.id,
+        name: item.name,
+        description: item.description || "",
+        price: Number(item.price),
+        image: item.image_url || "",
+        categoryName,
+        category: categoryName
+          .toLowerCase()
+          .replace(/[^a-z0-9]/g, "")
+      };
+    });
+
+    cart = cart.filter(cartItem =>
+      menu.some(food => food.id === cartItem.id)
+    );
+
+    saveCart();
+
+    if (menuStatus) {
+      menuStatus.textContent = menu.length
+        ? ""
+        : "No menu items available right now.";
+    }
+
+    displayMenu();
+    renderCart();
+
+  } catch (error) {
     console.error("Menu loading error:", error);
 
     if (menuStatus) {
       menuStatus.textContent =
         "Unable to load the menu. Please try again later.";
     }
-
-    return;
   }
-
-  menu = (data || []).map(item => {
-
-    const categoryName =
-      item.menu_categories?.name || "Other";
-
-    return {
-      id: item.id,
-      name: item.name,
-      description: item.description || "",
-      price: Number(item.price),
-      image: item.image_url || "",
-      categoryName,
-      category: categoryName
-        .toLowerCase()
-        .replace(/[^a-z0-9]/g, "")
-    };
-
-  });
-
-  // Remove cart products that are no longer available.
-
-  cart = cart.filter(cartItem =>
-    menu.some(food => food.id === cartItem.id)
-  );
-
-  saveCart();
-
-  if (menuStatus) {
-    menuStatus.textContent =
-      menu.length ? "" : "No menu items available right now.";
-  }
-
-  displayMenu();
-  renderCart();
-
 }
 
 
 /* ================= DISPLAY MENU ================= */
 
 function displayMenu() {
-
   if (!menuGrid) return;
 
   const filteredMenu = selectedCategory === "all"
@@ -296,26 +275,21 @@ function displayMenu() {
       );
 
   if (!filteredMenu.length) {
-
     menuGrid.innerHTML =
       "<p>No food items found in this category.</p>";
-
     return;
   }
 
   menuGrid.innerHTML = filteredMenu.map(item => `
-
     <article class="menu-card">
 
       <div class="menu-card-image">
-
         <img
           src="${escapeHTML(item.image || "https://placehold.co/600x400/151515/D6AD60?text=Rajya+Rooftop")}"
           alt="${escapeHTML(item.name)}"
           loading="lazy"
           onerror="this.onerror=null;this.src='https://placehold.co/600x400/151515/D6AD60?text=Rajya+Rooftop'"
         >
-
       </div>
 
       <div class="menu-card-content">
@@ -331,6 +305,7 @@ function displayMenu() {
           </span>
 
           <button
+            type="button"
             class="add-cart-btn"
             data-action="add"
             data-id="${escapeHTML(item.id)}"
@@ -343,36 +318,29 @@ function displayMenu() {
       </div>
 
     </article>
-
   `).join("");
-
 }
 
 
 /* ================= CATEGORY FILTERS ================= */
 
 document.querySelectorAll(".filter-btn").forEach(button => {
-
   button.addEventListener("click", () => {
-
     document.querySelectorAll(".filter-btn")
       .forEach(btn => btn.classList.remove("active"));
 
     button.classList.add("active");
 
-    selectedCategory = button.dataset.category;
+    selectedCategory = button.dataset.category || "all";
 
     displayMenu();
-
   });
-
 });
 
 
 /* ================= ADD TO CART ================= */
 
 function addToCart(id) {
-
   const food = menu.find(item => item.id === id);
 
   if (!food) return;
@@ -380,57 +348,60 @@ function addToCart(id) {
   const existing = cart.find(item => item.id === id);
 
   if (existing) {
+    if (existing.quantity >= 20) {
+      showMessage("Maximum quantity is 20 per item.", "error");
+      return;
+    }
 
     existing.quantity++;
-
   } else {
-
     cart.push({
       id: food.id,
       quantity: 1
     });
-
   }
 
   saveCart();
   renderCart();
 
   showMessage(food.name + " added to your cart.");
-
 }
 
 
 /* ================= QUANTITY CONTROL ================= */
 
 function changeQuantity(id, amount) {
-
   const item = cart.find(food => food.id === id);
 
   if (!item) return;
 
-  item.quantity += amount;
+  const nextQuantity = item.quantity + amount;
+
+  if (nextQuantity > 20) {
+    showMessage("Maximum quantity is 20 per item.", "error");
+    return;
+  }
+
+  item.quantity = nextQuantity;
 
   if (item.quantity <= 0) {
-
     cart = cart.filter(food => food.id !== id);
-
   }
 
   saveCart();
   renderCart();
-
 }
 
 
 /* ================= REMOVE ITEM ================= */
 
 function removeFromCart(id) {
-
   cart = cart.filter(item => item.id !== id);
 
   saveCart();
   renderCart();
 
+  showMessage("Item removed from cart.");
 }
 
 
@@ -444,12 +415,10 @@ document.body.appendChild(cartContainer);
 
 
 function renderCart() {
-
   const totalItems = getCartCount();
   const total = getCartTotal();
 
   cartContainer.innerHTML = `
-
     <div
       class="rajya-cart-button"
       id="cartToggle"
@@ -457,89 +426,71 @@ function renderCart() {
       tabindex="0"
       aria-label="Open shopping cart"
     >
-
       <span>🛒</span>
-
       <span>Cart (${totalItems})</span>
-
       <strong>${formatPrice(total)}</strong>
-
     </div>
-
 
     <div class="rajya-cart-panel" id="cartPanel">
 
       <div class="cart-header">
-
         <h2>Your Order</h2>
-
-        <button data-action="close">✕</button>
-
+        <button type="button" data-action="close">✕</button>
       </div>
-
 
       <div class="cart-items">
-
         ${
           cart.length === 0
+            ? "<p class='empty-cart'>Your cart is empty.</p>"
+            : cart.map(item => {
+                const food = menu.find(
+                  product => product.id === item.id
+                );
 
-          ? "<p class='empty-cart'>Your cart is empty.</p>"
+                if (!food) return "";
 
-          : cart.map(item => {
+                return `
+                  <div class="cart-item">
 
-              const food = menu.find(
-                product => product.id === item.id
-              );
+                    <div>
+                      <strong>${escapeHTML(food.name)}</strong>
+                      <p>${formatPrice(food.price)} each</p>
+                    </div>
 
-              if (!food) return "";
+                    <div class="quantity-control">
 
-              return `
+                      <button
+                        type="button"
+                        data-action="quantity"
+                        data-id="${escapeHTML(item.id)}"
+                        data-amount="-1"
+                      >−</button>
 
-                <div class="cart-item">
+                      <span>${item.quantity}</span>
 
-                  <div>
+                      <button
+                        type="button"
+                        data-action="quantity"
+                        data-id="${escapeHTML(item.id)}"
+                        data-amount="1"
+                      >+</button>
 
-                    <strong>${escapeHTML(food.name)}</strong>
-
-                    <p>${formatPrice(food.price)} each</p>
-
-                  </div>
-
-                  <div class="quantity-control">
+                    </div>
 
                     <button
-                      data-action="quantity"
+                      type="button"
+                      class="remove-item"
+                      data-action="remove"
                       data-id="${escapeHTML(item.id)}"
-                      data-amount="-1"
-                    >−</button>
-
-                    <span>${item.quantity}</span>
-
-                    <button
-                      data-action="quantity"
-                      data-id="${escapeHTML(item.id)}"
-                      data-amount="1"
-                    >+</button>
+                    >
+                      Remove
+                    </button>
 
                   </div>
-
-                  <button
-                    class="remove-item"
-                    data-action="remove"
-                    data-id="${escapeHTML(item.id)}"
-                  >
-                    Remove
-                  </button>
-
-                </div>
-
-              `;
-
-            }).join("")
+                `;
+              }).join("")
         }
-
       </div>
-
 
       <div class="cart-footer">
 
@@ -547,72 +498,74 @@ function renderCart() {
 
         ${
           cart.length
+            ? `
+              <form id="checkoutForm">
 
-          ? `
+                <input
+                  type="text"
+                  id="customerName"
+                  placeholder="Your name"
+                  maxlength="100"
+                  required
+                >
 
-            <form id="checkoutForm">
+                <input
+                  type="tel"
+                  id="customerPhone"
+                  placeholder="Phone number"
+                  maxlength="20"
+                  required
+                >
 
-              <input
-                type="text"
-                id="customerName"
-                placeholder="Your name"
-                maxlength="100"
-                required
-              >
+                <textarea
+                  id="specialInstructions"
+                  placeholder="Special instructions (optional)"
+                  maxlength="500"
+                ></textarea>
 
-              <input
-                type="tel"
-                id="customerPhone"
-                placeholder="Phone number"
-                maxlength="20"
-                required
-              >
+                <button
+                  type="submit"
+                  class="checkout-button"
+                  id="placeOrderButton"
+                >
+                  Place Order
+                </button>
 
-              <textarea
-                id="specialInstructions"
-                placeholder="Special instructions (optional)"
-                maxlength="500"
-              ></textarea>
-
-              <button
-                type="submit"
-                class="checkout-button"
-                id="placeOrderButton"
-              >
-                Place Order
-              </button>
-
-            </form>
-
-          `
-
-          : ""
-
+              </form>
+            `
+            : ""
         }
 
       </div>
 
     </div>
-
   `;
+}
 
+
+/* ================= MENU ADD BUTTON EVENT ================= */
+
+// FIX: Menu buttons are inside menuGrid, not cartContainer.
+
+if (menuGrid) {
+  menuGrid.addEventListener("click", event => {
+    const button = event.target.closest('[data-action="add"]');
+
+    if (!button || !menuGrid.contains(button)) return;
+
+    addToCart(button.dataset.id);
+  });
 }
 
 
 /* ================= CART EVENTS ================= */
 
 cartContainer.addEventListener("click", event => {
-
   const actionButton = event.target.closest("[data-action]");
 
-  if (actionButton) {
-
+  if (actionButton && cartContainer.contains(actionButton)) {
     const action = actionButton.dataset.action;
     const id = actionButton.dataset.id;
-
-    if (action === "add") {
-      addToCart(id);
-    }
 
     if (action === "quantity") {
       changeQuantity(id, Number(actionButton.dataset.amount));
@@ -632,67 +585,51 @@ cartContainer.addEventListener("click", event => {
   if (event.target.closest("#cartToggle")) {
     toggleCart();
   }
-
 });
 
 
 cartContainer.addEventListener("keydown", event => {
-
   if (
     event.target.id === "cartToggle" &&
     (event.key === "Enter" || event.key === " ")
   ) {
-
     event.preventDefault();
     toggleCart();
-
   }
-
 });
 
 
 function toggleCart(forceOpen) {
-
   const panel = document.getElementById("cartPanel");
 
   if (!panel) return;
 
   if (typeof forceOpen === "boolean") {
-
     panel.classList.toggle("open", forceOpen);
-
   } else {
-
     panel.classList.toggle("open");
-
   }
-
 }
 
 
 /* ================= CHECKOUT ================= */
 
 async function checkout(event) {
-
   event.preventDefault();
 
   if (orderSubmitting) return;
 
-  if (!currentTable) {
-
+  if (!currentTable || !qrToken) {
     showMessage(
       "Please scan a valid restaurant table QR code.",
       "error"
     );
-
     return;
   }
 
   if (!cart.length) {
-
     showMessage("Your cart is empty.", "error");
     return;
-
   }
 
   const customerName =
@@ -705,21 +642,30 @@ async function checkout(event) {
     document.getElementById("specialInstructions").value.trim();
 
   if (!customerName || !customerPhone) {
-
-    showMessage("Please enter your name and phone number.", "error");
+    showMessage(
+      "Please enter your name and phone number.",
+      "error"
+    );
     return;
+  }
 
+  if (cart.some(item =>
+    !Number.isInteger(item.quantity) ||
+    item.quantity < 1 ||
+    item.quantity > 20
+  )) {
+    showMessage("Please check your item quantities.", "error");
+    return;
   }
 
   const button = document.getElementById("placeOrderButton");
 
   orderSubmitting = true;
 
-  button.disabled = true;
-  button.textContent = "Submitting Order...";
-
-  // Send only menu IDs and quantities.
-  // Supabase calculates the actual prices.
+  if (button) {
+    button.disabled = true;
+    button.textContent = "Submitting Order...";
+  }
 
   const orderItems = cart.map(item => ({
     menu_item_id: item.id,
@@ -727,7 +673,6 @@ async function checkout(event) {
   }));
 
   try {
-
     const { data, error } = await supabaseClient.rpc(
       "place_public_order",
       {
@@ -745,8 +690,6 @@ async function checkout(event) {
       throw new Error("Order could not be confirmed.");
     }
 
-    // Clear cart only after successful database submission.
-
     cart = [];
 
     saveCart();
@@ -755,7 +698,6 @@ async function checkout(event) {
     showOrderConfirmation(data);
 
   } catch (error) {
-
     console.error("Order submission failed:", error);
 
     showMessage(
@@ -772,35 +714,28 @@ async function checkout(event) {
     }
 
   } finally {
-
     orderSubmitting = false;
-
   }
-
 }
 
 
 /* ================= CHECKOUT FORM EVENT ================= */
 
 cartContainer.addEventListener("submit", event => {
-
   if (event.target.id === "checkoutForm") {
     checkout(event);
   }
-
 });
 
 
 /* ================= ORDER CONFIRMATION ================= */
 
 function showOrderConfirmation(order) {
-
   const confirmation = document.createElement("div");
 
   confirmation.className = "rajya-order-confirmation";
 
   confirmation.innerHTML = `
-
     <div class="confirmation-content">
 
       <div class="confirmation-icon">✓</div>
@@ -832,31 +767,26 @@ function showOrderConfirmation(order) {
         Your order has been sent to the restaurant.
       </p>
 
-      <button id="closeConfirmation">
+      <button type="button" id="closeConfirmation">
         Continue Browsing
       </button>
 
     </div>
-
   `;
 
   document.body.appendChild(confirmation);
 
   confirmation.querySelector("#closeConfirmation")
     .addEventListener("click", () => {
-
       confirmation.remove();
       toggleCart(false);
-
     });
-
 }
 
 
 /* ================= INITIALIZATION ================= */
 
 async function initializeRajya() {
-
   loadCart();
 
   renderCart();
@@ -866,9 +796,8 @@ async function initializeRajya() {
   await loadMenu();
 
   console.log(
-    "Rajya Rooftop QR Ordering System initialized."
+    `${RESTAURANT.name} QR Ordering System initialized.`
   );
-
 }
 
 
